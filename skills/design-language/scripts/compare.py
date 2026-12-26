@@ -22,7 +22,7 @@ import yaml
 HEX = re.compile(r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z])")
 SAME = 1.2  # below this distance two colours are the same colour, rounded differently
 NEAR = 5.0  # up to this distance a colour can be the changed version of another one
-ROLES = {"h1": ("h1", "display", "headline-lg", "headline-xl"), "h2": ("h2", "title", "headline-md", "headline"), "h3": ("h3", "subtitle", "headline-sm"), "body": ("body",), "button": ("button",)}
+ROLES = ("h1", "h2", "h3", "body", "button")
 ORDERS = re.compile(r"\b(never|no|not|nothing|none|don'?t|only|always|every|must|avoid|without|nichts|nie|niemals|kein\w*|nur|immer|jede\w*|ohne|muss)\b", re.I)
 
 
@@ -78,6 +78,10 @@ def number(v) -> float | None:
     return float(m[0]) if m else None
 
 
+def first_face(v) -> str:
+    return str(v).split(",")[0].strip(" \"'").lower()
+
+
 class Brand:
     def __init__(self, path: Path, ignore: list[str]):
         if not path.is_file():
@@ -85,6 +89,7 @@ class Brand:
         self.text = path.read_text(encoding="utf-8")
         self.colours: dict[str, str] = {}
         self.corners: set[str] = set()
+        self.faces: set[str] = set()
         self.roles: dict[str, list[dict]] = {}
         self.note = ""
         tokens = None
@@ -119,13 +124,19 @@ class Brand:
         elif isinstance(node, (str, int, float)):
             key = path[-1].lower() if path else ""
             holder = path[-2] if key in ("hex", "value", "$value") and len(path) > 1 else path[-1] if path else "?"
+            if key in ("fontfamily", "family") and isinstance(node, str):
+                self.faces.add(first_face(node))
             if isinstance(node, str) and HEX.fullmatch(node.strip()):
                 self.colours.setdefault(full_hex(node.strip()), holder)
             elif re.search(r"\b(radius|radii|rounded|corner)", where) and key not in ("source", "note", "description"):
                 self.corners |= {corner(f"{x:g}px") for x in lengths(str(node), 1440)} | ({"0px"} if str(node).strip() in ("0", "0.0") else set())
 
     def role(self, kind: str) -> list[dict]:
-        return [d for name, rows in self.roles.items() if name.startswith(ROLES[kind]) for d in rows]
+        named = [d for name, rows in self.roles.items() if name == kind or name.startswith(kind + "-") for d in rows]
+        if named or not kind.startswith("h") or any(re.match(r"h[1-6]\b", name) for name in self.roles):
+            return named
+        # A file may call all its sizes title, display or headline. Then any large size of it is right for a heading.
+        return [d for rows in self.roles.values() for d in rows if max(lengths(d["fontSize"], 1440), default=0) >= 24]
 
 
 def corner(v: str) -> str:
@@ -149,7 +160,7 @@ def usage(pages: dict) -> dict[str, dict]:
             row = all_.setdefault(v, {"count": 0, "uses": set(), "places": []})
             row["count"] += c["count"]
             row["uses"] |= set(uses)
-            row["places"] += [s | {"page": page} for s in c["seen"] if s["use"] != "shadow"]
+            row["places"] += [s | {"page": page} for s in c["seen"] if s["use"] != "shadow"] or [{"page": page, "what": f"{uses['area']} % of the picture"}]
     return all_
 
 
@@ -163,7 +174,8 @@ def differences(brand: Brand, pages: dict) -> tuple[list[dict], list[str]]:
     if not known:
         stop("not one colour of the brand file is on these pages. Is it the right site and the right brand file?")
     pointed = {full_hex("#%02x%02x%02x" % tuple(int(float(x)) for x in rgb)) for d in pages.values() for s in d.get("states", []) for pair in s["pointer"].values() for t in pair for rgb in re.findall(r"rgba?\(([\d.]+), ([\d.]+), ([\d.]+)", t)}
-    missing = {b: name for b, name in brand.colours.items() if not any(apart(b, v) < SAME for v in [*colours, *pointed])}
+    seen = {v for d in pages.values() for v in d["colours"]} | pointed
+    missing = {b: name for b, name in brand.colours.items() if not any(apart(b, v) < SAME for v in seen)}
     foreign = [v for v in colours if v not in known]
     changed: dict[str, str] = {}
     for v, b in sorted(((v, b) for v in foreign for b in missing if colours[v]["count"] > 1 and kin(v, b) < NEAR), key=lambda p: kin(*p)):
@@ -185,9 +197,10 @@ def differences(brand: Brand, pages: dict) -> tuple[list[dict], list[str]]:
             row = faces.setdefault(real, {"count": 0, "places": []})
             row["count"] += t["count"]
             row["places"] += [s | {"page": page} for s in t["seen"]]
-    for face, row in faces.items():
-        if face.lower() not in brand.text.lower():
-            add(f"typeface:{face}", "no such typeface", face, row["places"], row["count"])
+    # The values of the file decide. Only a file without typefaces in its values is searched as text.
+    foreign_faces = {f for f in faces if (f.lower() not in brand.faces if brand.faces else f.lower() not in brand.text.lower())}
+    for face in foreign_faces:
+        add(f"typeface:{face}", "only " + ", ".join(sorted(brand.faces)) if brand.faces else "no such typeface", face, faces[face]["places"], faces[face]["count"])
 
     if brand.corners:
         round_: dict[str, dict] = {}
@@ -203,16 +216,22 @@ def differences(brand: Brand, pages: dict) -> tuple[list[dict], list[str]]:
             if k not in brand.corners and not (k == "50%" and "round" in brand.corners):
                 add(f"corner:{k}", "corners of " + ", ".join(sorted(brand.corners)), "fully round" if k == "round" else k, row["places"], row["count"])
 
-    unsaid = []
+    unsaid, absent = [], []
     for kind in ROLES:
         says = brand.role(kind)
         if not says:
             unsaid.append(kind)
             continue
+        if not any(kind in d.get("roles", {}) for d in pages.values()):
+            absent.append(kind)
         for page, d in pages.items():
             shows = d.get("roles", {}).get(kind)
             if not shows:
                 continue
+            drawn = d["fonts"].get(shows["fontFamily"], shows["fontFamily"])
+            wanted = [str(s["fontFamily"]) for s in says if s.get("fontFamily")]
+            if wanted and drawn not in foreign_faces and drawn.lower() not in map(first_face, wanted):
+                add(f"typeface:{kind}:{page}", f"{kind} in " + " or ".join(dict.fromkeys(wanted)), drawn, [{"what": shows["what"], "page": page}], 1)
             sizes = [x for s in says for x in lengths(s["fontSize"], d["width"])]
             place = [{"what": shows["what"], "page": page}]
             real = [shows["fontSize"]]
@@ -229,6 +248,8 @@ def differences(brand: Brand, pages: dict) -> tuple[list[dict], list[str]]:
                 add(f"weight:{kind}:{page}", f"{kind} at weight " + " or ".join(f"{w:g}" for w in dict.fromkeys(weights)), str(shows["fontWeight"]), place, 1)
     if unsaid and brand.roles:
         brand.note += f" The brand file gives no size for: {', '.join(unsaid)}."
+    if absent:
+        brand.note += f" Not on these pages, so not compared: {', '.join(absent)}."
     return found, [f"{v} {name}" for v, name in missing.items()]
 
 
@@ -236,6 +257,7 @@ def orders(text: str) -> list[str]:
     """Sentences of the brand that forbid or demand something. A script cannot judge them; the list makes sure none is skipped."""
     text = re.sub(r"\A---\r?\n.*?\r?\n---\r?\n", "", text, flags=re.S)
     text = re.sub(r"```.*?```", "", text, flags=re.S)
+    text = re.sub(r"^## +(Questions|Open)\b.*?(?=^## |\Z)", "", text, flags=re.S | re.M)  # asked, not ordered
     text = re.sub(r"^\s*\|.*$", "", text, flags=re.M)  # tables hold values, and those are compared above
     text = re.sub(r"\n(?!\s*(?:\n|[-+*>]\s|\d+\.\s|#))[ \t]*", " ", text)  # a sentence may run over several lines
     rows = []

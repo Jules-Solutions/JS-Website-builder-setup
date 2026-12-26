@@ -5,7 +5,7 @@
 @font-face{font-family:head;src:url(harbour.ttf)}
 :root{--outline:#5C6B7A}
 *{box-sizing:border-box;margin:0}
-body{background:#FFFFFF;color:#1D2B3A;font:400 17px/1.6 Verdana,sans-serif}
+body{background:#FFFFFF;color:#1D2B3A;font:400 17px/1.6 "Wished Sans",Verdana,sans-serif} /* the first typeface does not exist */
 main{padding:0 40px}
 section{padding:96px 0;border-top:1px solid #D8D2C6}
 h1{font:400 56px/1.1 head,serif}
@@ -16,6 +16,7 @@ a.b.o{background:none;color:#1D2B3A;border-color:var(--outline)}
 .card{background:#F3EEE6;border:1px solid #D8D2C6;width:420px;min-height:160px;padding:24px;margin-top:16px}
 .dot{width:14px;height:14px;border-radius:50%;background:#D9622B}
 .band{background:#D9622B;color:#FFFFFF;margin:0 -40px;padding:96px 40px}
+.later{display:none;color:#5E35B1}.open .later{display:block} /* a view without an address, with a colour of its own */
 /* Nobody sees these two, so they must not be reported. */
 .trap{position:absolute;width:1px;height:1px;overflow:hidden}
 .trap input{background:#00FF00;border:2px solid #FF00FF}
@@ -23,6 +24,8 @@ a.b.o{background:none;color:#1D2B3A;border-color:var(--outline)}
 </style></head>
 <body>
 <main>
+<button style="font:700 15px Verdana;border:0;background:none;color:inherit" onclick="document.body.className='open'">Season</button>
+<p class="later">In winter we bake with chestnut flour, from the first of December until it is used up.</p>
 <section><h1>Bread at six</h1><p>We bake through the night, so that the first loaf is warm when the harbour wakes up and the boats come in.</p>
 <p><a class="b" href="#order">Order bread</a> <a class="b o" href="#hours">Opening hours</a></p><div class="dot"></div></section>
 <section><h2>Three loaves</h2><p>Rye, wheat and one that changes with the season. None of them has more than five ingredients in it.</p>

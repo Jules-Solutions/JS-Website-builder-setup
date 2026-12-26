@@ -213,12 +213,12 @@ class Board:
     def type(self) -> str:
         overview = first_sentences(self.d.section("overview", "brand"), 3) or "The quick brown fox jumps over the lazy dog."
         faces = list(dict.fromkeys(str(t.get("fontFamily")) for t in self.typography().values() if t.get("fontFamily")))
-        big = "".join(f'<div><span class="aa" style="font-family:{self.face(f)}">Aag</span><b>{escape(f)}</b></div>' for f in faces[:3])
+        big = "".join(f'<div><span class="aa" style="font-family:{self.face(f)}">Aag</span><b>{escape(f)}</b>{"" if f in self.fonts else " (not in this file: real only where it is installed)"}</div>' for f in faces[:3])
         rows = ""
         for k, t in self.typography().items():
             px = re.match(r"\d*\.?\d+", str(t.get("fontSize", "")))
             text = overview.split(". ")[0].rstrip(".") if not px or float(px[0]) >= 26 else overview
-            facts = " / ".join(str(t[x]) for x in ("fontSize", "lineHeight") if t.get(x)) + (f", {t['fontWeight']}" if t.get("fontWeight") else "")
+            facts = " / ".join(str(t[x]) for x in ("fontSize", "lineHeight") if t.get(x)) + (f", {t['fontWeight']}" if t.get("fontWeight") else "") + (", drawn smaller" if px and "rem" not in str(t["fontSize"]) and float(px[0]) > 72 else "")
             rows += f'<div class="line"><span>{escape(k)}<br>{escape(facts)}</span><p style="{self.type_css(t, 72)}">{escape(text)}</p></div>'
         return f'<div class="faces">{big}</div>{rows}' if rows else ""
 
@@ -232,7 +232,9 @@ class Board:
         d = self.d
         say = lambda k: v if re.fullmatch(r"#[0-9a-fA-F]{6}", v := str(d.resolve(c.get(k)) or "")) else None
         fill, ink = say("backgroundColor"), say("textColor") or self.ink
-        edge = say("borderColor") or (d.colour("line-control", "outline", "line", "border") if not fill or contrast(fill, self.ground) < 1.05 else fill)
+        # Without a colour of its own, the edge of something to press is as strong as its text; a card gets the hairline.
+        soft = d.colour("line", "border", "outline") if re.search(r"card|panel|field|input|row", name) else d.colour("line-control", "outline")
+        edge = say("borderColor") or (soft if not fill or contrast(fill, self.ground) < 1.05 else fill)
         css = f"background:{fill or 'none'};color:{ink};border:1px solid {edge or ink};border-radius:{d.length(c.get('rounded'))};padding:{d.length(c.get('padding'), '12px 18px')};{self.type_css(c.get('typography'), 40)}"
         height = d.length(c.get("height"), "")
         return f'<span class="part" style="{css}{";min-height:" + height if height else ""}">{escape(text)}</span>'
@@ -254,6 +256,9 @@ class Board:
         corners = "".join(f'<div><i style="border-radius:{d.length(v)};background:{self.accent}"></i><b>{escape(str(v))}</b> {escape(k)}</div>' for k, v in (d.values.get("rounded") or {}).items())
         curves = ""
         for k, v in (d.values.get("motion") or {}).items():
+            named = {"ease": "0.25, 0.1, 0.25, 1", "linear": "0, 0, 1, 1", "ease-in": "0.42, 0, 1, 1", "ease-out": "0, 0, 0.58, 1", "ease-in-out": "0.42, 0, 0.58, 1"}
+            if isinstance(v, dict) and str(v.get("timingFunction")) in named:
+                v = v | {"timingFunction": f"cubic-bezier({named[v['timingFunction']]})"}
             m = re.search(r"cubic-bezier\(\s*([\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*([\d.]+)\s*,\s*(-?[\d.]+)\s*\)", str(v.get("timingFunction", "")) if isinstance(v, dict) else "")
             if m:
                 a, b, c, e = map(float, m.groups())
@@ -271,7 +276,7 @@ class Board:
         body += self.section("Type", "Every size the file names, set in its own typeface.", self.type())
         body += self.section("Parts", "Drawn from the values in the file.", self.parts())
         body += self.section("Pictures", "", '<div class="pictures">' + "".join(f'<img alt="" src="{picture(p)}">' for p in self.pictures[1:]) + "</div>" if self.pictures[1:] else "")
-        body += self.section("Measure", "Distances, corners, and how things move.", self.measure())
+        body += self.section("Measure", "Distances and corners" + (", and how things move." if d.values.get("motion") else "."), self.measure())
         body += self.section("Rules", "", self.words())
         body += self.section("Open", "Only the owner can answer these.", "".join(f'<p class="ask">{marks(q)}</p>' for q in bullets(d.section("question"), 12)))
         embedded = ""
@@ -301,7 +306,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,340px);gap:
 header .tag{grid-column:1/-1}header h1{text-wrap:balance}.about p{color:@quiet;font-size:14px;margin-top:8px}
 .stage{min-height:clamp(300px,38vw,560px);padding:clamp(26px,5vw,76px);display:flex;flex-direction:column;justify-content:space-between;gap:40px}
 .stage{position:relative;overflow:hidden}.stage>*{position:relative}.stage>p{max-width:22em;text-wrap:balance}
-.shown>p{max-width:min(22em,52%)}.shown img{position:absolute;right:0;top:0;height:100%;width:46%;object-fit:cover}.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.shown>p{max-width:min(22em,50%)}.shown img{position:absolute;right:0;top:0;height:100%;width:44%;object-fit:cover;object-position:top left}.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
 .part{display:inline-flex;align-items:center;max-width:100%}
 section{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 32px;border-top:1px solid @rule;padding:28px 0 56px;margin-top:0}
 .stage+section{border-top:0;padding-top:44px}

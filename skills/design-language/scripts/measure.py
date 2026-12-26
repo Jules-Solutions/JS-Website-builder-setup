@@ -1,10 +1,10 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["playwright>=1.50", "pillow>=11", "fonttools[woff]>=4.55"]
+# dependencies = ["playwright>=1.50", "pillow>=11"]
 # ///
-"""Reads the design values of web pages or pictures. Looks only: no clicks, no forms.
+"""Reads the design values of web pages or pictures. Looks only: no forms, and no click but the menu entries you name.
 
-    uv run --script measure.py <url | file.html | picture> ... --out <folder>
+    uv run --script measure.py <url | file.html | picture> ... --out <folder> [--press "Menu entry" ...]
 
 Writes <folder>/measurements.json and one picture per page, and prints a summary.
 Exit codes: 0 measured, 2 could not measure.
@@ -17,7 +17,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlparse
 
 WIDE, NARROW = 1440, 390
 PICTURES = {".png", ".jpg", ".jpeg", ".webp"}
@@ -113,7 +113,7 @@ READ = r"""
   role('h1', visible('h1')[0]); role('h2', usual(visible('h2').filter(e => size(e) > 16))); role('h3', usual(visible('h3').filter(e => size(e) > 16)));
   // Running text: the size that carries the most letters outside headings, buttons and links.
   const letters = {}; for (const e of visible('p, li, dd, td, span, div')) if (!e.closest('button, a, h1, h2, h3, label') && size(e) >= 13) { const n = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join('').length;
-    if (n > 30) { const x = letters[size(e)] = letters[size(e)] || {n: 0, e}; x.n += n; } }
+    if (n > 2) { const x = letters[size(e)] = letters[size(e)] || {n: 0, e}; x.n += n; } }
   role('body', (Object.values(letters).sort((a, b) => b.n - a.n)[0] || {}).e);
   role('button', visible('main button, main a').filter(e => hex(getComputedStyle(e).backgroundColor) && (e.textContent || '').trim()).sort((a, b) => b.getBoundingClientRect().height - a.getBoundingClientRect().height)[0]);
   for (const s of document.styleSheets) { try { for (const rule of s.cssRules) if (rule.style && /:root|^html|\[data-theme/.test(rule.selectorText || '')) for (const p of rule.style) if (p.startsWith('--')) out.variables[p] = rule.style.getPropertyValue(p).trim().slice(0, 160); } catch (e) {} }
@@ -150,26 +150,24 @@ def browser_of(p):
     stop("no browser found. Install one with: uv run --with playwright playwright install chromium\n" + errors[0])
 
 
-def font_names(files: dict[str, bytes], css: list[tuple[str, str]]) -> dict[str, str]:
-    """Pages often hide a typeface behind a made-up name; the font file knows the real one."""
-    from fontTools.ttLib import TTFont
-
-    names: dict[str, str] = {}
-    for base, text in css:
-        for block in re.findall(r"@font-face\s*\{([^}]*)\}", text):
-            family = re.search(r"font-family\s*:\s*[\"']?([^;\"']+)", block)
-            for link in re.findall(r"url\(\s*[\"']?([^\"')]+)", block) if family else []:
-                body = files.get(urljoin(base, link))
-                if not body or family[1].strip() in names:
-                    continue
-                try:
-                    table = TTFont(io.BytesIO(body), lazy=True)["name"]
-                    real = table.getDebugName(16) or table.getDebugName(1)
-                    if real and not real.startswith("."):
-                        names[family[1].strip()] = real
-                except Exception as e:  # a damaged or protected font file: keep the name of the page
-                    print(f"note: could not read a font file ({type(e).__name__})", file=sys.stderr)
-    return names
+def typefaces(page) -> dict[str, str]:
+    """Which typeface the browser really drew for each one the page asks for. A page may hide the real name
+    behind a made-up one, or ask first for a typeface that is not there; only the browser knows the result."""
+    page.evaluate("""() => { const names = new Set(); let n = 0;
+      for (const e of document.querySelectorAll('body *')) { const name = getComputedStyle(e).fontFamily.split(',')[0].replace(/["']/g, '').trim();
+        if (!names.has(name) && e.checkVisibility() && [...e.childNodes].filter(t => t.nodeType === 3).map(t => t.textContent).join('').trim().length > 3) { names.add(name); e.setAttribute('data-face', name); if (++n > 20) break; } } }""")
+    drawn: dict[str, str] = {}
+    session = page.context.new_cdp_session(page)
+    session.send("DOM.enable")
+    session.send("CSS.enable")
+    root = session.send("DOM.getDocument")["root"]["nodeId"]
+    for node in session.send("DOM.querySelectorAll", {"nodeId": root, "selector": "[data-face]"})["nodeIds"]:
+        fonts = session.send("CSS.getPlatformFontsForNode", {"nodeId": node})["fonts"]
+        if fonts:
+            pairs = session.send("DOM.getAttributes", {"nodeId": node})["attributes"]
+            drawn[pairs[pairs.index("data-face") + 1]] = re.sub(r"\s\d+pt$", "", max(fonts, key=lambda f: f["glyphCount"])["familyName"])  # "DM Sans 9pt" is DM Sans
+    session.detach()
+    return drawn
 
 
 def moving(page) -> dict:
@@ -185,7 +183,7 @@ def moving(page) -> dict:
     return {"pixels": pixels, "box": change.getbbox() if pixels > 60 else None}
 
 
-def open_page(context, url: str):
+def open_page(context, url: str, press: str | None = None):
     page = context.new_page()
     for attempt in (1, 2):
         try:
@@ -200,6 +198,13 @@ def open_page(context, url: str):
         page.wait_for_load_state("load", timeout=15000)
     except Exception:
         print("note: the page kept loading; measured what was there after 15 s", file=sys.stderr)
+    if press:
+        target = page.get_by_role("button", name=press, exact=True).or_(page.get_by_role("link", name=press, exact=True)).or_(page.get_by_role("tab", name=press, exact=True)).locator("visible=true").first
+        try:
+            target.click(timeout=5000)
+        except Exception:
+            stop(f'{url} shows no button, link or tab named "{press}"')
+        page.mouse.move(0, 0)
     page.evaluate("document.fonts.ready.then(() => 1)")
     page.wait_for_timeout(700)
     return page
@@ -254,52 +259,38 @@ def page_name(url: str, taken: set[str]) -> str:
     return name
 
 
-def read_page(browser, url: str, name: str, out: Path) -> dict:
-    files: dict[str, bytes] = {}
-    css: list[tuple[str, str]] = []
-
-    def keep(answer):
-        kind = answer.headers.get("content-type", "")
-        try:
-            if "font" in kind or re.search(r"\.(woff2?|ttf|otf)(\?|$)", answer.url):
-                files[answer.url] = answer.body()
-            elif "css" in kind:
-                css.append((answer.url, answer.text()))
-        except Exception:
-            print("note: one style or font file could not be kept", file=sys.stderr)
-
+def read_page(browser, url: str, press: str | None, name: str, out: Path) -> dict:
     def context(width: int, still: bool):
         c = browser.new_context(viewport={"width": width, "height": 900 if width == WIDE else 844}, reduced_motion="reduce" if still else "no-preference")
         c.route(COUNTERS, lambda r: r.abort())
         return c
 
     alive = context(WIDE, still=False)
-    alive.on("response", keep)
-    page = open_page(alive, url)
+    page = open_page(alive, url, press)
     hidden = page.evaluate(UNCOVER)
-    css += [(url, t) for t in page.evaluate("[...document.querySelectorAll('style')].map(s => s.textContent)")]
     motion = page.evaluate(MOTION)
     motion["moves_by_itself"] = moving(page)
     states = answers(page)
     alive.close()
 
     calm = context(WIDE, still=True)
-    page = open_page(calm, url)
+    page = open_page(calm, url, press)
     page.evaluate(UNCOVER)
     scroll_through(page)
     data = page.evaluate(READ)
+    data["fonts"] = typefaces(page)
     page.screenshot(path=str(out / f"{name}.png"), full_page=True)
     calm.close()
 
     small = context(NARROW, still=True)
-    page = open_page(small, url)
+    page = open_page(small, url, press)
     page.evaluate(UNCOVER)
     scroll_through(page)
     phone = page.evaluate(READ)
     page.screenshot(path=str(out / f"{name}-phone.png"), full_page=True)
     small.close()
 
-    data |= {"kind": "page", "url": url, "width": WIDE, "motion": motion, "states": states, "fonts": font_names(files, css), "layers_hidden": hidden,
+    data |= {"kind": "page", "url": url, "view": press, "width": WIDE, "motion": motion, "states": states, "layers_hidden": hidden,
              "phone": {"width": NARROW, "roles": phone["roles"], "space": phone["space"], "height": phone["height"]}, "picture": f"{name}.png"}
     return data
 
@@ -311,37 +302,38 @@ def read_picture(path: Path) -> dict:
     im = Image.open(path).convert("RGB")
     size = im.size
     im.thumbnail((1000, 1000), Image.Resampling.NEAREST)
-    small = im.quantize(16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    counts = Counter(zip(*[iter(im.tobytes())] * 3))
+    # A flat colour is one value that fills an area; its neighbours within 4 steps are the noise of saving the picture.
+    flat: dict[tuple, int] = {}
+    for colour, n in counts.most_common(5000):
+        home = next((f for f in flat if max(abs(a - b) for a, b in zip(f, colour)) <= 4), None)
+        flat[home or colour] = flat.get(home or colour, 0) + n
     whole = im.width * im.height
-    exact = Counter(zip(*[iter(im.tobytes())] * 3))
-    rough = Counter(zip(*[iter(small.tobytes())] * 3))
-    rows = {}
-    for rgb, n in rough.most_common():
-        near = max((c for c in exact.most_common(4000) if max(abs(a - b) for a, b in zip(c[0], rgb)) <= 14), key=lambda c: c[1], default=(rgb, 0))[0]
-        key = "#%02X%02X%02X" % near
-        rows[key] = rows.get(key, 0) + n / whole
-    colours = {k: {"count": 1, "uses": {"area": round(v * 1000) / 10}, "seen": []} for k, v in rows.items() if v >= 0.002}
+    colours = {"#%02X%02X%02X" % c: {"count": 1, "uses": {"area": round(1000 * n / whole) / 10}, "seen": []} for c, n in flat.items() if n >= 0.002 * whole}
     return {"kind": "picture", "url": str(path), "title": path.name, "size": size, "colours": colours, "picture": str(path)}
 
 
 def summary(pages: dict[str, dict]) -> str:
     lines = []
     for name, d in pages.items():
-        lines += ["", f"## {name}: {d['title']} ({d['url']})"]
+        lines += ["", f"## {name}: {d['title']} ({d['url']}" + (f", after pressing {d['view']})" if d.get("view") else ")")]
         rows = d["colours"].items()
         if d["kind"] == "picture":
-            lines.append(f"picture, {d['size'][0]} x {d['size'][1]}. Colours by share of the area, nothing else can be measured:")
-            lines += [f"  {k}  {v['uses']['area']} %" for k, v in sorted(rows, key=lambda x: -x[1]["uses"]["area"])]
+            lines.append(f"picture, {d['size'][0]} x {d['size'][1]}. Flat colours by share of the area; nothing else can be measured:")
+            lines += [f"  {k}  {v['uses']['area']} %" for k, v in sorted(rows, key=lambda x: -x[1]["uses"]["area"])[:20]]
+            lines.append(f"  the other {100 - sum(v['uses']['area'] for v in d['colours'].values()):.0f} % are soft edges, gradients or photographs")
             continue
         lines.append(f"{d['width']} px wide, {d['height']} px high, ground {d['ground']}" + (f", {d['layers_hidden']} notice(s) hidden for the pictures" if d["layers_hidden"] else ""))
-        lines.append("typefaces: " + (", ".join(f"{k} = {v}" for k, v in d["fonts"].items()) or "no font files; the names in the type list are the page's own"))
+        lines.append("typefaces the page asks for = really drawn: " + ", ".join(f"{k} = {v}" for k, v in d["fonts"].items()))
         lines.append("colours (uses, first place):")
         for k, v in sorted(rows, key=lambda x: -x[1]["count"])[:26]:
             lines.append(f"  {k}  {v['count']:>4}x  {', '.join(v['uses'])}  <- {v['seen'][0]['what']} at {v['seen'][0]['y']}")
+        real = lambda name: d["fonts"].get(name, name)
         lines.append("text: typeface | size | weight | line | tracking | case | style")
         for k, v in sorted(d["type"].items(), key=lambda x: -x[1]["chars"])[:22]:
-            lines.append(f"  {v['count']:>4}x  {k}  <- {v['seen'][0]['what']}")
-        lines.append("roles: " + "; ".join(f"{k} {r['fontFamily']} {r['fontSize']:g}px/{r['lineHeight']} w{r['fontWeight']} {r['letterSpacing']}em" for k, r in d["roles"].items()))
+            face, _, rest = k.partition(" | ")
+            lines.append(f"  {v['count']:>4}x  {real(face)} | {rest}  <- {v['seen'][0]['what']}")
+        lines.append("roles: " + "; ".join(f"{k} {real(r['fontFamily'])} {r['fontSize']:g}px/{r['lineHeight']} w{r['fontWeight']} {r['letterSpacing']}em" for k, r in d["roles"].items()))
         lines.append("roles on the phone: " + "; ".join(f"{k} {r['fontSize']:g}px" for k, r in d["phone"]["roles"].items()))
         for key, title in (("corners", "corners"), ("frames", "framed boxes"), ("shadows", "shadows"), ("space", "space"), ("widths", "widths")):
             top = sorted(d[key].items(), key=lambda x: -x[1]["count"])[:9]
@@ -368,15 +360,17 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     ask = argparse.ArgumentParser(description="Reads the design values of web pages or pictures.")
     ask.add_argument("source", nargs="+", help="web address, local .html file, or picture")
+    ask.add_argument("--press", action="append", default=[], metavar="NAME", help="also read the view of the first address behind this menu entry, when it has no address of its own")
     ask.add_argument("--out", required=True, type=Path)
     given = ask.parse_args()
     given.out.mkdir(parents=True, exist_ok=True)
 
     taken: set[str] = set()
-    pages, pictures = {}, {}
+    pages: dict[str, tuple[str, str | None]] = {}
+    pictures: dict[str, Path] = {}
     for s in given.source:
         if re.match(r"https?://", s):
-            pages[page_name(s, taken)] = s
+            pages[page_name(s, taken)] = (s, None)
             continue
         path = Path(s)
         if not path.is_file():
@@ -384,9 +378,15 @@ def main() -> None:
         if path.suffix.lower() in PICTURES:
             pictures[page_name(path.resolve().as_uri(), taken)] = path.resolve()
         elif path.suffix.lower() in {".html", ".htm"}:
-            pages[page_name(path.resolve().as_uri(), taken)] = path.resolve().as_uri()
+            pages[page_name(path.resolve().as_uri(), taken)] = (path.resolve().as_uri(), None)
         else:
             stop(f"neither a page nor a picture: {s}")
+
+    if given.press and not pages:
+        stop("--press needs a page to press on")
+    first = next(iter(pages.values()))[0] if pages else ""
+    for press in given.press:
+        pages[page_name("/" + press, taken)] = (first, press)
 
     result: dict[str, dict] = {}
     if pages:
@@ -394,11 +394,18 @@ def main() -> None:
 
         with sync_playwright() as p:
             browser = browser_of(p)
-            for name, url in pages.items():
-                result[name] = read_page(browser, url, name, given.out)
+            for name, (url, press) in pages.items():
+                result[name] = read_page(browser, url, press, name, given.out)
             browser.close()
     for name, path in pictures.items():
         result[name] = read_picture(path)
+
+    looks: dict[str, str] = {}
+    for name, d in result.items():
+        look = json.dumps([d["colours"], d.get("type"), d.get("height")], sort_keys=True) if d["kind"] == "page" else name
+        if look in looks:
+            print(f"note: {looks[look]} and {name} are the same page. A view without an address of its own needs --press.", file=sys.stderr)
+        looks.setdefault(look, name)
 
     if not any(d["colours"] for d in result.values()):
         stop("nothing visible was found; the page may need a sign-in or refuse automated visits")

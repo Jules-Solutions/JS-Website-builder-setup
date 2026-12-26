@@ -77,6 +77,26 @@ class TestCompare:
         assert re.search(r"clean: full-width bands: .*#D9622B", clean) and not re.search(r"drifted: full-width bands: .*#D9622B", drifted)
         assert "2px #D9622B" in drifted and "#D9622B (" not in clean
 
+    def test_a_typeface_counts_by_the_values_not_by_a_mention(self, measured, tmp_path):
+        text = (FIXTURE / "DESIGN.md").read_text(encoding="utf-8")
+        wrong = tmp_path / "wrong.md"
+        wrong.write_text(text.replace('fontFamily: "Harbour Serif"', 'fontFamily: "Arial"') + "\nThe site shows Harbour Serif.\n", encoding="utf-8")
+        assert "typeface:Harbour Serif" in ids(run("compare.py", wrong, measured["clean"]).stdout)
+        swapped = tmp_path / "swapped.md"
+        swapped.write_text(text.replace('fontFamily: "Harbour Serif"', 'fontFamily: "Verdana, sans-serif"', 1), encoding="utf-8")
+        assert ids(run("compare.py", swapped, measured["clean"]).stdout) == {"typeface:h1:clean"}
+
+    def test_other_names_for_the_sizes_are_no_mistake_but_a_foreign_size_is(self, measured, tmp_path):
+        brand = tmp_path / "brand.md"
+        brand.write_text((FIXTURE / "DESIGN.md").read_text(encoding="utf-8").replace("  h1:\n", "  display-number:\n").replace("  h2:\n", "  title:\n"), encoding="utf-8")
+        assert ids(run("compare.py", brand, measured["clean"]).stdout) == set()
+        assert "size:h1:drifted" in ids(run("compare.py", brand, measured["drifted"]).stdout)
+
+    def test_says_what_it_could_not_compare(self, measured, tmp_path):
+        brand = tmp_path / "brand.md"
+        brand.write_text((FIXTURE / "DESIGN.md").read_text(encoding="utf-8").replace("  button:\n    fontFamily", "  h3:\n    fontFamily: \"Verdana\"\n    fontSize: \"20px\"\n  button:\n    fontFamily", 1), encoding="utf-8")
+        assert "Not on these pages, so not compared: h3." in run("compare.py", brand, measured["clean"]).stdout
+
     def test_a_colour_that_only_shows_under_the_pointer_counts_as_seen(self, measured):
         unseen = run("compare.py", FIXTURE / "DESIGN.md", measured["clean"]).stdout.partition("## In the brand file, not seen")[2]
         assert "#B3261E error" in unseen and "#F08A55" not in unseen
@@ -131,9 +151,20 @@ class TestCompare:
 
 
 class TestMeasure:
-    def test_the_real_name_of_a_typeface_comes_from_its_file(self, measured):
-        assert "head = Harbour Serif" in measured["clean-summary"]
-        assert "head = Borrowed Grotesk" in measured["drifted-summary"]
+    def test_names_the_typeface_that_was_drawn_not_the_one_the_page_asks_for(self, measured):
+        assert "head = Harbour Serif" in measured["clean-summary"], "a made-up name on the page"
+        assert "head = Borrowed Grotesk" in measured["drifted-summary"], "the same name, another file"
+        assert "Wished Sans = Verdana" in measured["clean-summary"], "the first typeface of the list does not exist"
+
+    def test_a_view_without_an_address_is_read_after_pressing_its_menu_entry(self, tmp_path):
+        done = run("measure.py", FIXTURE / "clean.html", "--press", "Season", "--out", tmp_path)
+        assert done.returncode == 0, done.stderr
+        report = run("compare.py", FIXTURE / "DESIGN.md", tmp_path)
+        assert ids(report.stdout) == {"colour:#5E35B1"} and "season at" in report.stdout
+        same = run("measure.py", (FIXTURE / "clean.html").as_posix(), FIXTURE / "clean.html", "--out", tmp_path)
+        assert "are the same page" in same.stderr and "are the same page" not in done.stderr
+        missing = run("measure.py", FIXTURE / "clean.html", "--press", "Nowhere", "--out", tmp_path)
+        assert missing.returncode == 2 and "Nowhere" in missing.stderr
 
     def test_hidden_fields_and_notices_are_not_part_of_the_design(self, measured):
         for page in ("clean", "drifted"):
@@ -147,7 +178,9 @@ class TestMeasure:
         page = json.loads((tmp_path / "measurements.json").read_text(encoding="utf-8"))["pages"]["clean"]
         assert page["colours"]["#FFFFFF"]["uses"]["area"] > 50 and page["colours"]["#D9622B"]["uses"]["area"] > 15
         assert "type" not in page and "roles" not in page
-        assert run("compare.py", FIXTURE / "DESIGN.md", tmp_path).returncode == 0
+        assert set(page["colours"]) <= {"#FFFFFF", "#D9622B", "#F3EEE6", "#1D2B3A", "#D8D2C6", "#5C6B7A"}, "the soft edges of letters are not colours"
+        report = run("compare.py", FIXTURE / "DESIGN.md", tmp_path)
+        assert report.returncode == 0 and "#1D2B3A" not in report.stdout, "a colour that covers little is still seen"
 
     def test_nothing_to_read_is_an_error_not_an_empty_result(self, tmp_path):
         quiet = functools.partial(type("Quiet", (http.server.SimpleHTTPRequestHandler,), {"log_message": lambda *a: None}), directory=str(FIXTURE))
