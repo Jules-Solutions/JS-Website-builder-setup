@@ -22,11 +22,11 @@ Phase 6.5 fires immediately to ingest what exists before phase 1.
 
 ## Phase 6.5 ingestion strategy
 
-### For Framer / Webflow (URL available): Google Stitch + Playwright
+### For Framer / Webflow (URL available): design-language skill + Playwright
 
 If the partial site has a published preview URL:
 
-1. **Stitch** runs against the URL and extracts design tokens (colors, type scale, spacing) into `brand.yaml.tokens` (draft).
+1. The **design-language skill** (`${CLAUDE_PLUGIN_ROOT}/skills/design-language/SKILL.md`) reads the URL: colors, type scale and spacing go into `brand.yaml.tokens` (draft).
 2. **Playwright** walks the available pages, captures section structure and text content into `sitemap.yaml` and `content/pages/*.md` (draft).
 
 This captures what's already designed — even partial pages yield useful token data.

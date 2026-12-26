@@ -346,7 +346,7 @@ def detect(project_dir: Path) -> DetectionResult:
             detection_signals=signals,
             next_phase=6.5,
             runs_phase_6_5_at_start=True,
-            phase_6_5_extractors=["playwright-walk", "stitch", "ai-output"],
+            phase_6_5_extractors=["playwright-walk", "design-language", "ai-output"],
             detected_stack=stack,
         )
 

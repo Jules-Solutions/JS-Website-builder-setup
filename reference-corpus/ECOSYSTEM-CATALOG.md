@@ -41,7 +41,7 @@ Extract a design system or specific elements from an existing URL / Figma file /
 
 | Tool | URL | Cost | Surfacing | When |
 |---|---|---|---|---|
-| **Google Stitch** | https://stitch.withgoogle.com | Free | `fetch-on-demand` | Primary extractor — any URL → portable DESIGN.md. Phase 6.5 (has-existing-site), phase 17 seeding |
+| **Google Stitch** | https://stitch.withgoogle.com | Free | `fetch-on-demand` | Designs from a prompt, exported as DESIGN.md. Phase 17 seeding. Existing sites are read by the `design-language` skill |
 | **divmagic** | https://divmagic.com | Freemium | `fetch-on-demand` | Element-precision extraction via HTTP API. Phase 6.5, 17, 18 |
 | **Figma design-to-json** | https://www.figma.com/community/plugin/1514601930647701205/design-to-json | Free | `fetch-on-demand` | Export Figma files → structured JSON. Phase 6.5 (has-figma-file), 17 |
 | **Peel Studio** | https://peel.studio | Commercial | `fetch-on-demand` | Drag-and-drop screenshot extraction |

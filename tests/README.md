@@ -129,8 +129,9 @@ tests/
 │   └── ui-ux-pro-max/
 │       ├── test_manifest.py  # frontmatter has all canonical fields (per skills-bundle/README.md schema) + body H2s present
 │       └── README.md
-└── extraction/               # Captain N — Stitch URL→DESIGN.md end-to-end (BUILD-strategy DoD line 225)
-    └── stitch/
+└── extraction/
+    ├── design-language/      # skills/design-language: an invented site with planted deviations, read in a real browser
+    └── stitch/               # Captain N — import of a DESIGN.md made with Stitch (BUILD-strategy DoD line 225)
         ├── test_stitch.py    # normalization of a Stitch DESIGN.md export → project state; input→output contract
         ├── fixture/          # a sample Stitch DESIGN.md export + expected normalized output
         └── README.md

@@ -22,9 +22,9 @@ Phase 6.5 fires immediately after this intake, before phase 1.
 
 ## Phase 6.5 ingestion strategy
 
-### Primary extractor: Google Stitch
+### The look: design-language skill
 
-The agent asks the user to run [Stitch](https://stitch.withgoogle.com) against the existing site's URL and paste the resulting DESIGN.md. Stitch extracts:
+The agent reads three to five pages of the site with the design-language skill (`${CLAUDE_PLUGIN_ROOT}/skills/design-language/SKILL.md`). It writes a `DESIGN.md` and a board the user can look at:
 
 - Color palette → seeds `brand.yaml.tokens.colors` (pending user review at phase 17)
 - Type scale → seeds `brand.yaml.tokens.typography`
@@ -33,9 +33,9 @@ The agent asks the user to run [Stitch](https://stitch.withgoogle.com) against t
 
 The user reviews the extraction at phase 17 (design system) and confirms or overrides each token. No token is automatically accepted — it is seeded for discussion, not committed.
 
-### Secondary: Playwright walker
+### Pages and content: Playwright walker
 
-After Stitch, the agent walks the live site with Playwright:
+Then the agent walks the live site with Playwright:
 
 - Enumerates pages by following navigation links → seeds `sitemap.yaml.pages`
 - Captures page structure (headline / body / CTA per page) → seeds `content/pages/*.md` briefs

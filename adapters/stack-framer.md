@@ -315,11 +315,11 @@ Re-runnable artifact ingestion. Per the schema, this is its own H2 (not nested u
 
 | Entry mode | Primary tool | Pair-with | Why |
 |---|---|---|---|
-| `has-existing-site` (deployed Framer site to migrate) | Stitch (`extraction/stitch.md`) on the published URL | Playwright walker (`extraction/playwright-walk.md`) for hover states + scroll-triggered animations + mobile-emulation variants Stitch's static crawl misses | Framer-published sites often have substantial canvas-driven animation + dynamic state |
-| `has-Framer-attempt` (partial Framer project) | Stitch on preview URL | Playwright walker | Same dynamic-state concerns; canvas animations are the differentiator |
+| `has-existing-site` (deployed Framer site to migrate) | design-language skill (`skills/design-language/SKILL.md`) on the published URL | Playwright walker (`extraction/playwright-walk.md`) for pages, structure, content, and UI that needs a click | Framer-published sites often have substantial canvas-driven animation + dynamic state |
+| `has-Framer-attempt` (partial Framer project) | design-language skill on preview URL | Playwright walker | Same dynamic-state concerns; canvas animations are the differentiator |
 | `has-figma-file` (Figma export feeding Framer) | Figma design-to-json (`extraction/figma-design-to-json.md`) | (none) | Figma is structural; no live canvas to walk |
 | `has-ai-output` (pasted-back component code) | AI-output parser (`extraction/ai-output.md`) | (none) | Code-shaped; not visual |
-| `has-existing-non-Framer-site` (migrating IN to Framer) | Stitch + Playwright walker | divmagic (`extraction/divmagic.md`) for element-precision targeting of specific components the user wants to preserve | Need broad design extraction + targeted component extraction |
+| `has-existing-non-Framer-site` (migrating IN to Framer) | design-language skill + Playwright walker | divmagic (`extraction/divmagic.md`) for element-precision targeting of specific components the user wants to preserve | Need broad design extraction + targeted component extraction |
 
 ### Stack-specific normalization gotchas
 
@@ -332,17 +332,17 @@ Re-runnable artifact ingestion. Per the schema, this is its own H2 (not nested u
 ### Auth-walled / dynamic-state handling
 
 - **Auth-walled Framer sites:** Playwright walker handles login per `extraction/playwright-walk.md` — user provides test creds inline; Playwright authenticates; walks authenticated state.
-- **Heavily-animated canvas pages:** Playwright walker captures multiple viewport sizes + hover/scroll states; Stitch's screenshot mode processes the captures.
+- **Heavily-animated canvas pages:** Playwright walker captures multiple viewport sizes + hover/scroll states; the design-language skill reads the captures.
 
 ### Round-trip ingestion output paths (Framer-specific)
 
-- Stitch / Playwright artifacts → `.website-builder/outputs/stitch-{ts}.md` + `.website-builder/outputs/playwright-{ts}/`
+- `DESIGN.md` and board / Playwright artifacts → `.website-builder/outputs/design-{ts}/` + `.website-builder/outputs/playwright-{ts}/`
 - Normalized brand → `.website-builder/brand.yaml`
 - Normalized components → `.website-builder/components.yaml` + (Code Component code) `code/{Component}.tsx` in the Framer project worktree
 - Normalized strings → `.website-builder/content/strings/{lang}.json` (post-re-nesting)
 - Ingestion decision log → `.website-builder/decisions/ingest-{ts}.md` per `phase-contracts/06.5-artifact-ingestion.md`
 
-Derives from `DESIGN-ingestion-and-extraction.md` + `extraction/stitch.md` + `extraction/playwright-walk.md` + `extraction/divmagic.md` + `extraction/ai-output.md`.
+Derives from `DESIGN-ingestion-and-extraction.md` + `skills/design-language/SKILL.md` + `extraction/playwright-walk.md` + `extraction/divmagic.md` + `extraction/ai-output.md`.
 
 ## Commerce integration (if transactional=true)
 
@@ -659,7 +659,7 @@ For provenance: at INST authoring, context7 + WebFetch confirmed:
 - [i18n/hreflang.md](i18n/hreflang.md) — `### Framer` section authored in this packet
 - [i18n/strings-schema.md](i18n/strings-schema.md) — CDJSON contract; consumed via flattening recipe
 - [i18n/rtl.md](i18n/rtl.md) — stack-agnostic RTL discipline
-- [extraction/stitch.md](extraction/stitch.md)
+- [skills/design-language/SKILL.md](../skills/design-language/SKILL.md)
 - [extraction/playwright-walk.md](extraction/playwright-walk.md)
 - [extraction/divmagic.md](extraction/divmagic.md)
 - [extraction/ai-output.md](extraction/ai-output.md)

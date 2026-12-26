@@ -251,7 +251,7 @@ WordPress's REST CRUD vocabulary translates non-obviously into website-builder v
 
 **12. `playwright (foundation)` — already in this plugin's stack**
 - URL: `https://github.com/microsoft/playwright-mcp` (Microsoft official)
-- Used by: phase 6.5 (live-site walks + DOM dumps for Stitch / AI-output ingestion per `extraction/playwright-walk.md`); phase 20 (responsive); phase 22 (a11y); phase 29 (deploy verification). Already exposed in this plugin's foundation pack as `mcp__playwright__*`.
+- Used by: phase 6.5 (live-site walks + DOM dumps for AI-output ingestion per `extraction/playwright-walk.md`); phase 20 (responsive); phase 22 (a11y); phase 29 (deploy verification). Already exposed in this plugin's foundation pack as `mcp__playwright__*`.
 - **Pairs with:** `WordPress/mcp-adapter` HTTP transport for combined site-walk + REST-state extraction.
 
 **13. `github/github-mcp-server`** (GitHub deploys + repo ops)
@@ -583,14 +583,14 @@ Phase 6.5 is re-runnable at any project lifecycle point — `entry-mode` set at 
 - **`has-existing-site`** (existing WordPress site to migrate or extend):
   - Agent walks live URL with **`extraction/playwright-walk.md`** (Playwright MCP) — captures screenshots per section + DOM dumps across desktop/tablet/mobile viewports + hover states + scroll-triggered animations. Artifacts in `.website-builder/outputs/playwright-{ts}/`.
   - For published WordPress sites, agent ALSO calls `GET /wp-json/wp/v2/{posts,pages,media}` via REST to enumerate existing content (read-only at this phase; no writes until user confirms).
-  - Playwright DOM + REST inventory feed into **`extraction/stitch.md`** for design-token extraction and **`extraction/ai-output.md`** for component-shape extraction from rendered HTML.
+  - Playwright DOM + REST inventory feed into **`skills/design-language/SKILL.md`** for design-token extraction and **`extraction/ai-output.md`** for component-shape extraction from rendered HTML.
 - **`has-existing-site`** (existing non-WordPress site to rebuild as WordPress):
-  - Same Playwright walk + Stitch extraction; agent treats the site as a reference, then builds the theme + blocks from extracted tokens + structure.
+  - Same Playwright walk + design-language skill; agent treats the site as a reference, then builds the theme + blocks from extracted tokens + structure.
 - **`has-ai-output`** (one-shot landing page from ChatGPT / Claude.ai / v0 / Lovable / etc.):
   - **`extraction/ai-output.md`** parses the HTML/JSX. Tokens → `brand.yaml` (conflict-halt protocol). Component shapes → `components.yaml`. Page prose → `content/pages/{slug}.md`. Reusable strings → `content/strings/{lang}.json`.
   - Translated into Gutenberg-block form at phase 18 — the AI tool's React/HTML doesn't run directly in WP; agent re-implements as custom blocks against the same component spec.
 - **`has-framer-attempt`** (partial Framer / Webflow / Wix project user wants to rebuild on WordPress):
-  - Same Playwright walk + Stitch path; agent treats artifacts as reference and rebuilds in WP. Trade-offs surfaced ("you're effectively starting over; the design carries; the implementation doesn't").
+  - Same Playwright walk + design-language skill; agent treats artifacts as reference and rebuilds in WP. Trade-offs surfaced ("you're effectively starting over; the design carries; the implementation doesn't").
 - **`has-figma-file`** (Figma file delivered by a designer):
   - **`extraction/figma-design-to-json.md`** (user runs the Figma plugin) → JSON. Agent normalizes design tokens into `theme.json`; section/component shapes into `sections.yaml` + `components.yaml`. Phase 18 authors the custom blocks.
 
@@ -614,7 +614,7 @@ If the target WordPress site requires authentication (private dev site, staging,
 3. Walks authenticated routes per the configured walk plan.
 4. Session cleaned up at walk end.
 
-Two-factor-authenticated sites can't be auto-walked — user provides screenshots from their own session for the agent to pass into Stitch's screenshot mode (per `extraction/playwright-walk.md` §"Failure modes").
+Two-factor-authenticated sites can't be auto-walked — user provides screenshots from their own session for the agent to read with the design-language skill (per `extraction/playwright-walk.md` §"Failure modes").
 
 ### MCP pairings for phase 6.5
 
@@ -1074,7 +1074,7 @@ Cache fetched docs to `.website-builder/library/docs/wordpress-{surface}.md` (e.
 - `i18n/hreflang.md` — Overview + Required behavior + `### WordPress` H3 (authored by this Captain)
 - `extraction/playwright-walk.md` — Playwright walker (phase 6.5)
 - `extraction/ai-output.md` — AI-output parser (phase 6.5 + phase-18 round-trip)
-- `extraction/stitch.md` — Stitch design-token extractor (URL mode)
+- `skills/design-language/SKILL.md` — reads the design of a URL or a screenshot
 - `extraction/divmagic.md` — element-precision extractor
 - `extraction/figma-design-to-json.md` — Figma plugin handler
 - `handoff-spec/component-request-v1.md` — brief contract; this adapter's `output_format` defaults populate per §4 row 5

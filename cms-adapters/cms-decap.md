@@ -603,7 +603,7 @@ Phase 6.5 is re-runnable at any project lifecycle point. For Decap-stack project
 |---|---|
 | **Greenfield** | No extraction. Agent generates `config.yml` from `sitemap.yaml` + `components.yaml` at phase 18. |
 | **Has-AI-output** | AI-output parser extracts content + maps to Decap field shapes. New page → new markdown file with frontmatter + body in the appropriate folder collection. New block-shape in the parsed output → agent appends a new entry to `config.yml`'s `types` list and regenerates. |
-| **Has-existing-site** | Stitch / Playwright extracts page structure. Each extracted page → a markdown file in `src/content/pages/`. Tokens → `tokens.css` OR (if `BrandTokens` file collection opted in) `src/content/_data/brand.yaml`. |
+| **Has-existing-site** | design-language skill / Playwright extracts look and page structure. Each extracted page → a markdown file in `src/content/pages/`. Tokens → `tokens.css` OR (if `BrandTokens` file collection opted in) `src/content/_data/brand.yaml`. |
 | **Has-Figma-file** | Figma plugin output normalizes to Decap field shapes; new component shapes become new `types` entries in the Page collection's `layout` field. |
 | **Mid-project** | User generates a section in ChatGPT, pastes back. Agent identifies which page + which block type; appends to existing markdown file's `layout` array (preserves prior work) or creates a new file. |
 | **JSON-handoff round-trip** | Same as has-AI-output but with iteration history tracked. Each round-trip generates a new commit on a draft branch; user reviews via `git diff`. |
