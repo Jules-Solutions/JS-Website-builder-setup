@@ -138,6 +138,6 @@ extraction:
 
 - `DESIGN-ingestion-and-extraction.md` §"Figma design-to-json plugin" — design-doc anchor
 - `phase-contracts/06.5-artifact-ingestion.md` — invocation contract
-- `extraction/stitch.md` — peer for non-Figma extraction (URLs, screenshots)
+- `skills/design-language/SKILL.md` — peer for non-Figma extraction (URLs, screenshots)
 - `extraction/ai-output.md` — peer for code-based artifacts
 - https://www.figma.com/community/plugin/1514601930647701205/design-to-json — plugin home

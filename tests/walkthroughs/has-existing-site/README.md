@@ -6,7 +6,7 @@ A user already has a deployed website (any platform) — in this fixture's case 
 
 Per locked decision 15 + `DESIGN-architecture.md` line 247:
 
-> **`has-existing-site.md`** — user has a deployed website (any platform). Phase 6.5 walks the live site via Playwright + uses Stitch / divmagic to extract design tokens; backfills state; routes to remaining phases.
+> **`has-existing-site.md`** — user has a deployed website (any platform). Phase 6.5 walks the live site via Playwright + uses the design-language skill / divmagic to extract design tokens; backfills state; routes to remaining phases.
 
 ## Fixture contents
 

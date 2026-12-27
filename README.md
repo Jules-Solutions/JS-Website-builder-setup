@@ -21,7 +21,7 @@ It is **not** a component library, template kit, or one-shot generator. It is a 
 
 **v0.1 (current — invite-only).** Plugin scaffold + agent profile + bootstrap skill landing in Phases 1-2 of the build. Sister's "Still Humans" Framer cosplay test in Phase 7; Ralph muggle test in Phase 8. Public release at Phase 9 (target: 6-14 weeks post-Phase-0).
 
-**v1 ships with:** 3 stacks (Framer + Next.js + WordPress), 3 CMS options (none / Decap / Payload), Stripe Checkout commerce + Cal.com booking, UI/UX Pro Max design-skill flavor, Stitch extraction. The 8-stack / 9-CMS / 14-commerce / 6-skill / 4-extraction full surface ships in expansion phase 10 post-v1.
+**v1 ships with:** 3 stacks (Framer + Next.js + WordPress), 3 CMS options (none / Decap / Payload), Stripe Checkout commerce + Cal.com booking, UI/UX Pro Max design-skill flavor, reading the design of existing sites (`skills/design-language/`). The 8-stack / 9-CMS / 14-commerce / 6-skill / 4-extraction full surface ships in expansion phase 10 post-v1.
 
 ## Install
 

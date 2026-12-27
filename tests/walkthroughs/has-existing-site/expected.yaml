@@ -20,7 +20,7 @@ next_phase: 6.5                    # ingest existing site before continuing main
 runs_phase_6_5_at_start: true
 phase_6_5_extractors:
   - playwright-walk                # walk live URL if user provides one
-  - stitch                         # extract DESIGN tokens from URL
+  - design-language                # read the look of the pages into DESIGN.md
   - ai-output                      # parse local source files for tokens + content
 ingestion_targets:
   - brand.yaml.tokens              # design tokens from existing site

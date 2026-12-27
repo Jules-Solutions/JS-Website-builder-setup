@@ -51,7 +51,7 @@ Before doing anything, confirm (per contract `## Entry conditions`):
 - Phase 2 vision present — `.website-builder/project.yaml.vision` (reference URLs + per-URL admiration note + feel statement + adjectives).
 - Phase 5 voice present — `.website-builder/brand.yaml.voice`.
 - The design-skill flavor is known (UI/UX Pro Max default per decision 55; loaded if user never picked).
-- If a phase-6.5 artifact was ingested (`has-existing-site` / `has-Figma-file` / `has-ai-output`), load the extracted token seed (Stitch `DESIGN.md` / divmagic / Figma export) — phase 17 then becomes a *refine-and-extend* pass from that seed, reconciled against the phase-2 vision, not a blank page.
+- If a phase-6.5 artifact was ingested (`has-existing-site` / `has-Figma-file` / `has-ai-output`), load the extracted token seed (`DESIGN.md` of the design-language skill / divmagic / Figma export) — phase 17 then becomes a *refine-and-extend* pass from that seed, reconciled against the phase-2 vision, not a blank page.
 
 If an entry condition is unmet, stop and route the user back — do not design on a missing foundation.
 

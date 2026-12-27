@@ -143,5 +143,5 @@ extraction:
 - `handoff-spec/component-request-v1.md` — the brief shape that drives the round-trip
 - `handoff-spec/component-output-v1.md` — the ingestion contract the AI-output parser implements
 - `skills/wb-component-build/references/json-handoff-protocol.md` — per-tool adapter quirks (ChatGPT / v0 / Cursor / Claude.ai / Lovable / human freelancer)
-- `extraction/stitch.md` — peer for URL-based extraction (different path)
+- `skills/design-language/SKILL.md` — peer for URL-based extraction (different path)
 - `extraction/figma-design-to-json.md` — peer for Figma artifacts

@@ -493,10 +493,10 @@ Phase 6.5 fires when entry mode is `has-existing-site` on a Next.js project, `ha
 
 | Entry artifact | Primary extractor | Secondary | Cross-reference |
 |---|---|---|---|
-| **Deployed Next.js site (URL)** | Playwright walker (`extraction/playwright-walk.md`) — paired with Stitch for design-token extraction | divmagic for element-level precision | `extraction/playwright-walk.md`, `extraction/stitch.md` |
+| **Deployed Next.js site (URL)** | Playwright walker (`extraction/playwright-walk.md`) — paired with the design-language skill for the look | divmagic for element-level precision | `extraction/playwright-walk.md`, `skills/design-language/SKILL.md` |
 | **AI-generated React/JSX/TSX code paste** | AI-output parser (`extraction/ai-output.md`) — parses JSX AST, extracts Tailwind classes → tokens, extracts text nodes → strings + prose | — | `extraction/ai-output.md` |
 | **v0 export (Next.js project)** | AI-output parser (recognizes v0's shadcn + Tailwind + Next App Router shape) — straight-line normalization | — | `extraction/ai-output.md` |
-| **Cursor / ChatGPT one-shot landing-page output** | AI-output parser (JSX or HTML); if HTML, secondary Stitch run for design tokens | — | `extraction/ai-output.md`, `extraction/stitch.md` |
+| **Cursor / ChatGPT one-shot landing-page output** | AI-output parser (JSX or HTML); if HTML, a run of the design-language skill for design tokens | — | `extraction/ai-output.md`, `skills/design-language/SKILL.md` |
 | **Figma file** | Figma design-to-json plugin (user runs in Figma, pastes output) | — | `extraction/figma-design-to-json.md` |
 
 ### Walk procedure (deployed Next.js site)
@@ -504,7 +504,7 @@ Phase 6.5 fires when entry mode is `has-existing-site` on a Next.js project, `ha
 1. **Read `package.json`** to detect Next.js version, App Router vs Pages Router (refuse to ingest Pages Router projects without explicit user acceptance — they're legacy; agent surfaces migration cost), key dependencies (next-intl, shadcn, Tailwind, MDX loader, CMS, commerce SDKs).
 2. **Walk file structure** to identify routes (`app/[lang]/...` vs `app/...`), components (`components/ui/` is shadcn-resident; `components/{Custom}.tsx` is user code; `components/magicui/` is animation companion), content (MDX or external CMS), config files (`next.config.mjs`, `tailwind.config.ts`, `i18n/request.ts`, `i18n/routing.ts`).
 3. **Playwright walks the deployed site** (if deployed) at desktop 1280 + tablet 768 + mobile 360 viewports — captures rendered output per breakpoint, hovers/scrolls to trigger animations, surfaces auth-walled pages.
-4. **Stitch / divmagic extraction (optional)** for cross-validation against the project's `tailwind.config.ts` + `app/globals.css` OKLCH tokens.
+4. **design-language skill / divmagic extraction (optional)** for cross-validation against the project's `tailwind.config.ts` + `app/globals.css` OKLCH tokens.
 5. **Normalize into `.website-builder/` project state:**
    - Tailwind theme + globals.css OKLCH vars → `brand.yaml.tokens` (Layer 1)
    - Routes from `app/[lang]/...` → `sitemap.yaml` (Layer 2)
@@ -979,7 +979,7 @@ The agent cites URL + fetch date in any cached-doc file.
 - `i18n/rtl.md` — stack-agnostic RTL discipline
 - `extraction/playwright-walk.md` — primary URL extractor for deployed-site ingestion
 - `extraction/ai-output.md` — primary parser for AI/v0/Cursor output ingestion
-- `extraction/stitch.md` — design-token cross-validation
+- `skills/design-language/SKILL.md` — design-token cross-validation
 - `handoff-spec/component-request-v1.md` + `handoff-spec/component-output-v1.md` — round-trip handoff contracts
 - `skills/wb-architecture/SKILL.md` — phase 11/12 skill that consumes this adapter at the stack-decision moment
 - `skills/wb-architecture/references/stack-matrix.md` — phase 11 stack-comparison reference

@@ -67,12 +67,12 @@ Run the 8-step flow (full detail + the conflict-resolution patterns in `referenc
 7. Re-run cross-layer validation.
 8. Determine next phase — record `return_phase`, resume there. Entry-time route only advances to phase 7.
 
-**Extractor selection** (per decision 55 — Stitch is MVP-primary; AI-output parser + JSON-handoff ingestor are also load-bearing in MVP):
+**Extractor selection** (the design-language skill, the AI-output parser and the JSON-handoff ingestor carry the MVP):
 
-- URL / deployed site → **Stitch** (primary). Browser-in-loop is the MVP path (user runs https://stitch.withgoogle.com, pastes the DESIGN.md back). When `STITCH_API_KEY` or a Stitch MCP is present, use the programmatic path. Check at 6.5 entry: key/MCP present → programmatic; absent → browser-in-loop. Verified live via context7 2026-05-18: `/google-labs-code/stitch-sdk` (SDK), `/davideast/stitch-mcp` (MCP), `/gemini-cli-extensions/stitch` (Gemini CLI extension), `/obinnaokechukwu/stitch-mcp` (Go proxy). Detail in `references/ingestion-conflict-resolution.md` + `${CLAUDE_PLUGIN_ROOT}/extraction/stitch.md` + design doc `DESIGN-extraction-stitch.md` (read the patched 2026-05-18 version including the `patches:` note).
+- URL / deployed site, or a screenshot → **design-language skill** (`${CLAUDE_PLUGIN_ROOT}/skills/design-language/SKILL.md`). It measures the pages in a real browser, no outside service and no copying by the user, and gives a `DESIGN.md`, a board and a list of questions for the user.
 - HTML / React / Vue / Svelte code → **AI-output parser** (`${CLAUDE_PLUGIN_ROOT}/extraction/ai-output.md`). Handles `has-ai-output` entry mode + the phase-18 JSON-handoff round-trip (Flow B per `DESIGN-handoff-protocol.md`).
-- Live / auth-walled / dynamic site → **Playwright walker** (`mcp__playwright__*`) paired with Stitch.
-- Figma file → Figma design-to-json plugin *(expansion path; MVP can fall back to Stitch screenshot)*.
+- Live / auth-walled / dynamic site → **Playwright walker** (`mcp__playwright__*`) paired with the design-language skill.
+- Figma file → Figma design-to-json plugin *(expansion path; MVP can fall back to an exported picture)*.
 - Element-precision → divmagic API *(expansion path beyond MVP)*.
 
 **The non-negotiable discipline (decision 36):** no silent overwrite (even an "obviously better" incoming value), no silent merge, no partial ingestion reported as complete, no state mutation without a `decisions/ingest-{timestamp}.md` log (always produced — even zero-conflict runs), no phase advancement masked as ingestion. Surface the *cost* of each conflict option (e.g., "accepting incoming primary re-runs phase-17 review on the 4 components already built against the old primary"). There is no skip-authorization for 6.5 — it is re-runnable, not skippable; if the user has no artifact it simply never fires.
@@ -112,15 +112,14 @@ Procedure: reread the phase-3 conversion outcome (`project.yaml.requirements.con
 When the user reaches these points, recommend they also invoke via the `Skill` tool:
 
 - **Phase 6, inbox PDFs** — when the user has client-deliverable PDFs / case-study PDFs / DOCX with reusable framing: recommend `document-skills:pdf` for extraction. *"You have several PDFs in here — invoke `document-skills:pdf` via the Skill tool to pull the reusable copy out cleanly."*
-- **Phase 6.5, Stitch upstream** — point the user at the live Stitch surface (https://stitch.withgoogle.com) + the context7-verified SDK/MCP/CLI IDs above; do not vendor Stitch behavior — the design doc + `extraction/stitch.md` own it.
-- **context7** is bundled (foundation) — use `mcp__context7__*` to verify Stitch SDK/MCP currency at 6.5 entry rather than trusting training data (per decision 23 + `.claude/rules/context7.md`).
+- **Phase 6.5, a site or a screenshot** — the design-language skill is part of this plugin; nothing to install but `uv`, and a browser if the machine has none.
 
 Do not embed or vendor any composable; recommend invocation only.
 
 ## Cross-cutting discipline (always)
 
 - **Interview before assuming.** `AskUserQuestion` is the dominant tool across all five phases (elicitation, conflict resolution, rights attestation, sourcing decisions, page interrogation). Ask before assuming; the freelancer voice is encouraging-but-firm, never patronizing, never a corporate cheerleader (agent profile § Voice characteristics).
-- **Tool/dependency failures** follow `.claude/rules/tool-dependency-discipline.md`: Stitch / divmagic / reverse-image-search / image-gen providers are Tier 2 third-party tools — surface failures, retry, fall back to the documented path (browser-in-loop Stitch; consumer-brief image-gen), never silently degrade. Hidden code dependencies in an ingested artifact are surfaced, never blindly installed.
+- **Tool/dependency failures** follow `.claude/rules/tool-dependency-discipline.md`: divmagic / reverse-image-search / image-gen providers are Tier 2 third-party tools — surface failures, retry, fall back to the documented path (consumer-brief image-gen), never silently degrade. Hidden code dependencies in an ingested artifact are surfaced, never blindly installed.
 - **No silent state mutation.** Every 6.5 run logs `decisions/ingest-{ts}.md`; every rights override logs `decisions/07-rights-acknowledgment.md`; every AI-gen path logs `decisions/image-gen-path-{ts}.md`. The audit trail is what makes re-runnability and overrides safe.
 
 ## Additional resources
@@ -128,7 +127,7 @@ Do not embed or vendor any composable; recommend invocation only.
 ### Reference files (load the one for the active phase)
 
 - **`references/capture-elicitation.md`** — phase 6: the 6-category elicitation prompt catalog, the "I have nothing" fresh-generation prompts (freewriting Elbow-method + voice-note technique), the "too much" reframe, the privacy-preserving correspondence-extract pattern.
-- **`references/ingestion-conflict-resolution.md`** — phase 6.5: the 8-step flow in detail, the extractor matrix, the Stitch browser-in-loop vs SDK/MCP decision, the conflict-resolution patterns (token / component / string / page), the ingest-decision-log schema, the mom's-pattern walkthrough.
+- **`references/ingestion-conflict-resolution.md`** — phase 6.5: the 8-step flow in detail, the extractor matrix, reading a site or a screenshot, the conflict-resolution patterns (token / component / string / page), the ingest-decision-log schema, the mom's-pattern walkthrough.
 - **`references/asset-audit-rights.md`** — phase 7: the usability + rights verdict definitions, the reverse-image-search provenance playbook (TinEye vs Google Lens vs Yandex), the inherited-liability framing, the rights-acknowledgment decision-doc schema.
 - **`references/image-strategy-briefs.md`** — phase 8: the three consumer paths + selection logic, the `brand_context` schema, the per-image brief recipes, the 2026 AI-image model-fit + prompt-pattern guidance, the photographer-vs-AI-vs-stock trade-off framing.
 - **`references/sitemap-conversion-test.md`** — phase 9: the conversion-test challenge patterns, the page-count-rationale construction, the legal-page reservation rules, page-vs-section disambiguation, the non-greenfield extracted-sitemap handling.
@@ -136,7 +135,6 @@ Do not embed or vendor any composable; recommend invocation only.
 ### Design docs (the source of truth — read directly, don't paraphrase)
 
 - `DESIGN-ingestion-and-extraction.md` — phase 6.5 mechanism, 5 entry modes, extractor composition, JSON handoff bidirectional spec, "what doesn't go through phase 6.5".
-- `DESIGN-extraction-stitch.md` — Stitch DESIGN.md schema, browser-in-loop flow, SDK/MCP/CLI evolution (read the patched 2026-05-18 version + `patches:` frontmatter), limitations, failure modes.
 - `DESIGN-image-gen-consumer.md` — the three image-gen paths, selection logic, brand_context schema, post-processing, the phase-contract invocation table, decision 56.
 - `DESIGN-handoff-protocol.md` — the bidirectional brief schema (Flow A out / Flow B in), adapter fixtures, phase-18 round-trip that phase 6.5 ingests.
 - `DESIGN-architecture.md` § Skills — how phase-group skills layer on the always-loaded freelancer agent profile.

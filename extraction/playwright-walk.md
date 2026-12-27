@@ -1,6 +1,6 @@
 # Extraction — Playwright walker
 
-> Real-browser walking of deployed sites. **Paired with Stitch / divmagic when static URL extraction misses dynamic state** — hover effects, scroll-triggered animations, mobile-emulation variants, auth-walled content. **Stack-agnostic** output (screenshots + DOM dumps that feed back into Stitch / AI-output parser). Foundation pack — Playwright MCP is already in the agent's stack.
+> Real-browser walking of deployed sites. **Reads pages, structure and content; the look is read by the design-language skill.** Also for what needs clicks or a sign-in: menus, dialogs, auth-walled content. **Stack-agnostic** output (screenshots + DOM dumps that feed the AI-output parser and, from behind a sign-in, the design-language skill). Foundation pack — Playwright MCP is already in the agent's stack.
 >
 > Anchor: `DESIGN-ingestion-and-extraction.md` §"Playwright walker" (lines 203-210).
 
@@ -16,22 +16,20 @@ Drives a real Chromium browser (via Playwright MCP) to:
 - Handle authentication (user provides creds; Playwright logs in; walks authenticated state)
 - Dump the rendered DOM at each viewport for inspection
 
-The output isn't a normalized state directly — Playwright produces **raw artifacts** (screenshots, DOM HTML, network logs, console errors) that **feed into Stitch / divmagic / the AI-output parser** for the actual token + component extraction.
+The output isn't a normalized state directly — Playwright produces **raw artifacts** (screenshots, DOM HTML, network logs, console errors) that **feed into the design-language skill / divmagic / the AI-output parser** for the actual token + component extraction.
 
 ## When the agent invokes it
 
-Playwright walker pairs with the primary extractors. It is **not** typically invoked alone — its purpose is to gather raw artifacts Stitch's URL-only crawl misses:
+Playwright walker pairs with the other extractors. The design-language skill opens the pages in a real browser itself, scrolls through them and points at buttons, wide and on phone width; it does not click, sign in, or read content. That is what this walk is for:
 
-- **Entry mode `has-existing-site`** when the site has dynamic state Stitch can't see. Triggers:
-  - SPA without server-rendered content (Stitch's URL crawl returns empty / skeleton HTML)
-  - Hover-revealed UI (dropdowns, tooltips, lightboxes)
-  - Scroll-triggered animations / lazy-loaded sections
+- **Entry mode `has-existing-site`** for the list of pages, their structure and their content, and for:
+  - UI that appears after a click (menus, dialogs, lightboxes)
   - Different mobile vs desktop layouts (responsive design with breakpoint-specific components)
-- **Auth-walled sites** — user provides credentials; Playwright authenticates; walks the post-login state. Stitch alone can't reach the authenticated UI.
+- **Auth-walled sites** — user provides credentials; Playwright authenticates; walks the post-login state. The design-language skill then reads the screenshots.
 - **Phase 22 (a11y audit)** + **phase 20 (responsive)** + **phase 29 (deploy verification)** — Playwright walks the live deployed site to verify behavior post-launch. Different purpose (verification vs extraction), same tool.
 - **Phase 17 (design system)** — agent uses Playwright to walk user-provided reference URLs across viewports for design comparison.
 
-The pair is: Playwright captures raw artifacts → Stitch / divmagic / AI-output parser extracts tokens/shapes from the captured artifacts. Never standalone except for verification phases.
+The pair is: Playwright captures raw artifacts → the design-language skill / divmagic / AI-output parser extracts tokens/shapes from the captured artifacts. Never standalone except for verification phases.
 
 ## Invocation path
 
@@ -114,13 +112,13 @@ When the target site requires login:
 
 The Playwright walker's output is **raw**. Other extractors take it from there:
 
-- **Screenshots → Stitch (screenshot mode)** — for design-token extraction from visual capture
+- **Screenshots → the design-language skill** — for pages it cannot open itself; from a picture it measures colours only
 - **DOM HTML → AI-output parser** — for component-shape + content extraction from the rendered DOM
 - **Hover-state screenshots → component variants** — surfaced at phase 18 for variant inference
 - **Mobile + desktop DOMs side-by-side → responsive specs** — surfaced at phase 14 (wireframes) + phase 20 (responsive pass)
 - **Console errors → phase 22 (a11y / perf)** — pre-existing issues flagged for the user
 
-Each downstream extractor's output flows back into project state per its own normalization (`extraction/stitch.md`, `extraction/ai-output.md`).
+Each downstream extractor's output flows back into project state per its own normalization (`skills/design-language/SKILL.md`, `extraction/ai-output.md`).
 
 ## Configuration
 
@@ -144,7 +142,7 @@ extraction:
 | Failure | Cause | Recovery |
 |---|---|---|
 | `browser_navigate` fails (DNS / 4xx / 5xx) | Site unreachable | Surface error; user verifies URL + connectivity; try with `Accept-Language` header tweak if locale-routed |
-| Site blocks Playwright (anti-bot, Cloudflare challenge, etc.) | Bot-detection | Surface trade-off: user can manually accept challenge in the Playwright window, OR provide screenshots they take themselves for the agent to pass to Stitch's screenshot mode |
+| Site blocks Playwright (anti-bot, Cloudflare challenge, etc.) | Bot-detection | Surface trade-off: user can manually accept challenge in the Playwright window, OR provide screenshots they take themselves for the agent to read with the design-language skill |
 | Auth fails | Wrong credentials / 2FA required | Surface to user; 2FA-walled sites can't be auto-walked — user provides screenshots from their own session |
 | Mobile viewport renders desktop layout | Site doesn't use responsive design | Capture both; flag as "responsive issue" at phase 20 |
 | Screenshots truncated (extremely tall page) | Browser memory limit on fullpage | Switch to per-section screenshots; capture viewport-by-viewport scroll |
@@ -164,7 +162,7 @@ extraction:
 
 - `DESIGN-ingestion-and-extraction.md` §"Playwright walker" — design-doc anchor
 - `phase-contracts/06.5-artifact-ingestion.md` — invocation contract
-- `extraction/stitch.md` — primary extractor; Playwright feeds Stitch's screenshot mode
+- `skills/design-language/SKILL.md` — reads the look of the pages
 - `extraction/ai-output.md` — secondary extractor; Playwright feeds the DOM-dump path
 - `extraction/divmagic.md` — element-precision peer (can also use Playwright-captured pages)
 - Playwright MCP tools: `mcp__playwright__browser_*` (foundation pack)

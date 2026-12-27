@@ -101,12 +101,12 @@ The H2 summary is short; the deep per-stack content lives in the shared files' p
 **Promoted from implicit to explicit H2** in the locked schema — was H2 in DESIGN-stack-nextjs.md only; Framer/WordPress design docs folded it into `## Migration recipe`. The schema requires it as its own H2 because:
 
 - Phase 6.5 is re-runnable at any project lifecycle point — the agent looks up this section often, not just at entry-mode setup
-- The 5 extraction tools (`extraction/stitch.md` / `divmagic.md` / `figma-design-to-json.md` / `ai-output.md` / `playwright-walk.md`) all need per-stack ingestion recipes
+- The extraction tools (`skills/design-language/SKILL.md` / `extraction/stitch.md` / `divmagic.md` / `figma-design-to-json.md` / `ai-output.md` / `playwright-walk.md`) all need per-stack ingestion recipes
 - The phase-18 round-trip ingestion (external-tool output → AI-output parser → component code in user's project) needs per-stack normalization paths
 
 Required content:
 
-- Per-entry-mode extraction tool choices (e.g. `has-framer-attempt` → Stitch + Playwright walker; `has-figma-file` → Figma design-to-json plugin; `has-ai-output` → AI-output parser)
+- Per-entry-mode extraction tool choices (e.g. `has-framer-attempt` → design-language skill + Playwright walker; `has-figma-file` → Figma design-to-json plugin; `has-ai-output` → AI-output parser)
 - Stack-specific gotchas during normalization (e.g. Framer canvas Frames can't be programmatically composed — agent emits wireframe brief; WordPress block-to-`components.yaml` mapping; Next.js JSX-to-`components.yaml` extraction)
 - Auth-walled site handling per stack
 - Round-trip ingestion output paths (where extracted code lands in user's project per stack)
@@ -215,7 +215,7 @@ The following files were authored as Phase 3 prep (this packet). They are the sh
 - `i18n/rtl.md` (stack-agnostic RTL discipline)
 - `i18n/language-switcher.md` Overview + Required behavior + non-`### {your-stack}` sections
 - `i18n/hreflang.md` Overview + Required behavior + non-`### {your-stack}` sections
-- `extraction/stitch.md`, `extraction/divmagic.md`, `extraction/figma-design-to-json.md`, `extraction/ai-output.md`, `extraction/playwright-walk.md` (all stack-agnostic)
+- `skills/design-language/SKILL.md`, `extraction/stitch.md`, `extraction/divmagic.md`, `extraction/figma-design-to-json.md`, `extraction/ai-output.md`, `extraction/playwright-walk.md` (all stack-agnostic)
 - `handoff-spec/component-request-v1.md`, `handoff-spec/component-output-v1.md` (v1 contracts; cross-stack-portable by design)
 - `tests/adapters/README.md` (test fixture convention)
 

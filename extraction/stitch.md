@@ -1,5 +1,7 @@
 # Extraction — Google Stitch
 
+> **Not the way to read an existing site.** Deployed sites and screenshots are read by the design-language skill, `skills/design-language/SKILL.md` (decision 92, 2026-12-26). Stitch stays here for the other direction, designs from a prompt, and for users who bring a `DESIGN.md` they made with it: § "Output schema" and the normalization below still apply to that file. Where this page calls Stitch primary for URLs, it describes the state before that decision.
+
 > AI-driven extraction of a design system from any URL or screenshot into a portable open-spec DESIGN.md (color palette, type scale, spacing, component-shape recognition). **MVP-primary extraction tool per locked decision 55** of the website-builder workstream. **Stack-agnostic** — adapters consume the normalized output identically.
 >
 > Anchor: `DESIGN-ingestion-and-extraction.md` §"Google Stitch (primary URL extractor)" (lines 126-162) + `phase-contracts/06.5-artifact-ingestion.md`.

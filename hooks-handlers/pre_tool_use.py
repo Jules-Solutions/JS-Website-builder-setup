@@ -478,7 +478,7 @@ PHASE_TOOL_POLICY: dict[str, frozenset[str]] = {
 }
 
 # Tool-classes that 6.5 (the ingestion side-channel) authorizes. Per
-# 06.5-artifact-ingestion.md `## Tools and skills used`: Stitch/AI-output
+# 06.5-artifact-ingestion.md `## Tools and skills used`: design-language skill, AI-output
 # parser (Read/Write/Edit on .website-builder state — state-write),
 # Playwright walker, AskUserQuestion, Read/Write/Edit, Bash (scrape/curl/ls),
 # WebFetch. 6.5 explicitly does NOT do codegen (it normalizes artifacts into

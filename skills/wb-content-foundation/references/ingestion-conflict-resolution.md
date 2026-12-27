@@ -1,6 +1,6 @@
 # Phase 6.5 — Artifact ingestion + conflict resolution reference
 
-> Loaded when running phase 6.5. The 8-step flow in detail, the extractor matrix, the Stitch browser-in-loop vs SDK/MCP decision, conflict-resolution patterns, the ingest-decision-log schema, and the canonical mom's-pattern walkthrough. Source of truth: `${CLAUDE_PLUGIN_ROOT}/phase-contracts/06.5-artifact-ingestion.md` + `DESIGN-ingestion-and-extraction.md` + `DESIGN-extraction-stitch.md` (read the patched 2026-05-18 version) + `DESIGN-handoff-protocol.md`. Decisions: 15, 16, 24, 36.
+> Loaded when running phase 6.5. The 8-step flow in detail, the extractor matrix, reading a site or a screenshot, conflict-resolution patterns, the ingest-decision-log schema, and the canonical mom's-pattern walkthrough. Source of truth: `${CLAUDE_PLUGIN_ROOT}/phase-contracts/06.5-artifact-ingestion.md` + `DESIGN-ingestion-and-extraction.md` + `DESIGN-handoff-protocol.md`. Decisions: 15, 16, 24, 36.
 
 ## Why 6.5 is re-runnable
 
@@ -11,7 +11,7 @@ The website-builder picks users up wherever they are. 5 entry modes (greenfield 
 ## The 8-step flow
 
 1. **Identify artifact type + select extractor** (matrix below).
-2. **Run extractor; capture raw output.** Preserve the original in `inbox/` before normalization (provenance). Stitch → DESIGN.md spec; AI-output parser → AST + strings + classes; Figma plugin → JSON; Playwright → DOM walk + per-section screenshots.
+2. **Run extractor; capture raw output.** Preserve the original in `inbox/` before normalization (provenance). design-language skill → `DESIGN.md`, board and measurements; AI-output parser → AST + strings + classes; Figma plugin → JSON; Playwright → DOM walk + per-section screenshots.
 3. **Normalize into the 5 content layers:**
    - Layer 1 design tokens → `brand.yaml`
    - Layer 2 page structure → `sitemap.yaml`; section/component shapes → `components.yaml`
@@ -26,30 +26,28 @@ The website-builder picks users up wherever they are. 5 entry modes (greenfield 
 
 ## Extractor matrix
 
-Per decision 55: Stitch is MVP-primary; AI-output parser + JSON-handoff ingestor are also load-bearing in MVP; divmagic + Figma-plugin + Peel/Codia are expansion paths.
+The design-language skill (decision 92), the AI-output parser and the JSON-handoff ingestor carry the MVP; divmagic + Figma-plugin + Peel/Codia are expansion paths.
 
 | Artifact | Extractor | Notes |
 |---|---|---|
-| URL / deployed site | **Stitch** (+ optional Playwright for dynamic state) | Browser-in-loop MVP-primary; SDK/MCP when present |
+| URL / deployed site | **design-language skill** + Playwright walk for pages and content | Reads the live pages in a real browser; no outside service |
 | HTML / React / Vue / Svelte code | **AI-output parser** | Built-in; `has-ai-output` mode + phase-18 JSON-handoff round-trip (Flow B) |
 | Live auth-walled / dynamic site | **Playwright walker** (`mcp__playwright__*`) | User supplies auth; walks authenticated state |
-| Screenshot | **Stitch** (vibe extraction) | Tailwind Theme Maker = expansion |
+| Screenshot | **design-language skill** | Colours measured, the rest seen and marked so |
 | JSON-handoff-protocol output | **AI-output parser** via the handoff ingestion contract | The Flow-B side of DESIGN-handoff-protocol.md |
-| Figma file | Figma design-to-json plugin *(expansion; MVP fallback = Stitch screenshot)* | `has-Figma-file` mode |
+| Figma file | Figma design-to-json plugin *(expansion; MVP fallback = an exported picture)* | `has-Figma-file` mode |
 | Element-precision extract | divmagic API *(expansion beyond MVP)* | `keys.yaml` API key if user has one |
 
-### Stitch: browser-in-loop vs programmatic
+### Reading a site or a screenshot
 
-Check at 6.5 entry for `STITCH_API_KEY` env or a configured Stitch MCP:
+The design-language skill (`${CLAUDE_PLUGIN_ROOT}/skills/design-language/SKILL.md`) carries the steps. What matters for this phase:
 
-- **Absent → browser-in-loop (MVP-primary).** Walk the user: open https://stitch.withgoogle.com, sign in, paste URL/screenshot, run extraction, copy the resulting design spec back. Lowest-friction, zero-dependency — works for every muggle. This is the path the design doc + decision 55 lead with.
-- **Present → programmatic.** Use the SDK/MCP path (no user-in-the-loop). The SDK exposes `STITCH_API_KEY` env + `project.generate(prompt)` → `screen.getHtml()` / `screen.getImage()`. Defer exact invocation to `${CLAUDE_PLUGIN_ROOT}/extraction/stitch.md` + the design doc.
-
-**Verified live via context7 2026-05-18** (the design doc's 2026-05-18 patch is current): `/google-labs-code/stitch-sdk` (official SDK, 103 snippets), `/davideast/stitch-mcp` (MCP, highest community benchmark 90), `/obinnaokechukwu/stitch-mcp` (Go MCP proxy with auth/token-refresh resilience), `/gemini-cli-extensions/stitch` (official Gemini CLI extension). Per decision 23 + `.claude/rules/context7.md`, re-verify Stitch currency via `mcp__context7__*` at 6.5 entry rather than trusting training data — Google Labs may change Stitch without notice.
-
-**User pastes the vibe-prompt instead of the output** — common confusion (Stitch's Agent Protocol directs the agent to formulate a vibe-prompt for the user to paste *into* Stitch). Detect: *"That looks like the vibe-prompt I'd send you to paste into Stitch, not Stitch's output. The flow is: I give you a vibe-prompt → you paste it into stitch.withgoogle.com → Stitch generates → you copy *that* back."*
-
-**SDK/MCP present but mis-keyed** — Tier 2 per `.claude/rules/tool-dependency-discipline.md`: surface the 401, offer (a) re-check key per DESIGN-secrets-and-keys.md, (b) fall back to browser-in-loop, (c) skip Stitch + use AI-output parser if the artifact is code. Never silently degrade.
+- Three to five pages of different kinds, not only the home page.
+- The folder with the measurements goes to `inbox/existing-site/` as the raw record; `DESIGN.md` and the board go to `outputs/`.
+- Every statement in `DESIGN.md` is marked: measured, seen, or interpreted. Only measured values become token drafts without a question.
+- Its questions for the owner (what is forbidden, error and success colours, which oddities are on purpose) are asked together with the conflicts below.
+- **The script ends with 2:** the site refuses automated visits, needs a sign-in, or the machine has no browser. Say which, and ask for screenshots or offer to install what is missing. Never fill the gap with guesses.
+- **The user brings a `DESIGN.md` from another tool,** such as Google Stitch: treat it as an artifact to ingest (normalization: `${CLAUDE_PLUGIN_ROOT}/extraction/stitch.md` § "Output schema"), and check it against the live site with `compare.py`.
 
 ## Conflict-resolution patterns (decision 36 — halt + force user decision)
 

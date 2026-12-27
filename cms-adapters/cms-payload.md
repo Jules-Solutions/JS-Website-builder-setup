@@ -886,7 +886,7 @@ Phase 6.5 (re-runnable artifact ingestion) for Payload-stack projects:
 
 1. **Has-AI-output mode** — user pastes one-shot React/HTML/MDX. Agent's AI-output parser extracts component shapes from the JSX, maps to existing Block configs, OR proposes a new Block. **For each new Block:** agent writes `blocks/NewBlock.ts` → adds to `Pages.layout.blocks` array in `collections/Pages.ts` → restarts dev server (or `pnpm payload migrate:create` + `pnpm payload migrate` if schema changes affect DB) → admin reflects new Block immediately. New page content ingests via `payload.create({collection: 'pages', data: { layout: [...] }, locale})` Local API.
 
-2. **Has-existing-site mode** — Stitch / Playwright extracts tokens + structure from the live site. Tokens land in `BrandTokens` global via `payload.updateGlobal({slug: 'brand-tokens', data: {...}})`. Page structures land as `Pages` documents with `layout` arrays composed of recognized Block types. If existing site uses unrecognized block shapes, agent proposes new Block configs.
+2. **Has-existing-site mode** — design-language skill / Playwright extracts tokens + structure from the live site. Tokens land in `BrandTokens` global via `payload.updateGlobal({slug: 'brand-tokens', data: {...}})`. Page structures land as `Pages` documents with `layout` arrays composed of recognized Block types. If existing site uses unrecognized block shapes, agent proposes new Block configs.
 
 3. **Has-Figma-file mode** — Figma design-to-json output extracts tokens + frame structures. Tokens → BrandTokens global (same as above). Frame structures map to Block configs (each Figma component frame becomes a candidate Block — the agent proposes "matches existing Hero block" or "create new Block: Testimonial-3col").
 
